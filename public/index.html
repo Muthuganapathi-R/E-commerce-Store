@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shopify</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-row">
+    <a href="/index.html" class="brand"><span>shopify</span></a>
+    <nav class="main-nav">
+      <a href="/index.html">Shop</a>
+      <a href="/cart.html">Cart<span class="cart-badge" id="cart-count">0</span></a>
+      <span id="auth-nav-slot"></span>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <h1>Everyday goods, made to last a little longer.</h1>
+    <p>A small, honest catalog of things for your desk, your kitchen, and the trail &mdash; with live stock and prices across every open browser.</p>
+  </div>
+</section>
+
+<main class="container">
+  <div class="toolbar">
+    <div class="filters" id="category-filters">
+      <button class="chip active" data-category="">All</button>
+    </div>
+    <input type="search" class="search-input" id="search-input" placeholder="Search products&hellip;">
+  </div>
+
+  <div class="grid" id="product-grid">
+    <p style="grid-column:1/-1;color:var(--muted);font-family:'Helvetica Neue',Arial,sans-serif;">Loading products&hellip;</p>
+  </div>
+</main>
+
+<footer>
+  <div class="container">Fieldstone &mdash; real-time demo store (Express, PostgreSQL &amp; WebSockets).</div>
+</footer>
+
+<script src="/js/common.js"></script>
+<script>
+let currentCategory = '';
+let currentSearch = '';
+let searchTimer = null;
+
+async function loadCategories() {
+  const { categories } = await api.get('/products/categories');
+  const wrap = document.getElementById('category-filters');
+  categories.forEach((cat) => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = cat;
+    btn.dataset.category = cat;
+    btn.addEventListener('click', () => setCategory(cat));
+    wrap.appendChild(btn);
+  });
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('#category-filters .chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.dataset.category === cat);
+  });
+  loadProducts();
+}
+
+async function loadProducts() {
+  const grid = document.getElementById('product-grid');
+  const params = new URLSearchParams();
+  if (currentCategory) params.set('category', currentCategory);
+  if (currentSearch) params.set('search', currentSearch);
+
+  try {
+    const { products } = await api.get(`/products?${params.toString()}`);
+    if (products.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No products match your search.</div>`;
+      return;
+    }
+    grid.innerHTML = products.map(productCard).join('');
+  } catch (err) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Couldn't load products: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function productCard(p) {
+  const outOfStock = p.stock <= 0;
+  return `
+    <a class="product-card" href="/product.html?id=${p.id}" data-product-id="${p.id}">
+      <img class="thumb" src="${p.image_url}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src=IMAGE_FALLBACK;">
+      <div class="body">
+        <div class="cat">${escapeHtml(p.category || '')}</div>
+        <h3>${escapeHtml(p.name)}</h3>
+        <div class="stock-note" data-stock-note="${p.id}">${outOfStock ? 'Out of stock' : `${p.stock} in stock`}</div>
+        <div class="price" data-price="${p.id}">${formatPrice(p.price)}</div>
+      </div>
+    </a>
+  `;
+}
+
+function patchProductCard(product) {
+  const card = document.querySelector(`[data-product-id="${product.id}"]`);
+  if (!card) return false;
+  const stockEl = card.querySelector(`[data-stock-note="${product.id}"]`);
+  const priceEl = card.querySelector(`[data-price="${product.id}"]`);
+  if (product.stock != null && stockEl) {
+    const out = product.stock <= 0;
+    stockEl.textContent = out ? 'Out of stock' : `${product.stock} in stock`;
+    card.classList.add('stock-changed');
+    setTimeout(() => card.classList.remove('stock-changed'), 2000);
+  }
+  if (product.price != null && priceEl) priceEl.textContent = formatPrice(product.price);
+  if (product.image_url && card.querySelector('.thumb')) {
+    card.querySelector('.thumb').src = product.image_url;
+  }
+  return true;
+}
+
+window.addEventListener('store:product-updated', (e) => {
+  if (!patchProductCard(e.detail)) return;
+});
+
+window.addEventListener('store:product-created', () => {
+  if (!currentCategory && !currentSearch) loadProducts();
+});
+
+window.addEventListener('store:product-deleted', (e) => {
+  const card = document.querySelector(`[data-product-id="${e.detail.id}"]`);
+  if (card) card.remove();
+});
+
+document.getElementById('category-filters').addEventListener('click', (e) => {
+  if (e.target.dataset.category === '') setCategory('');
+});
+
+document.getElementById('search-input').addEventListener('input', (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    currentSearch = e.target.value.trim();
+    loadProducts();
+  }, 300);
+});
+
+loadCategories();
+loadProducts();
+</script>
+</body>
+</html>

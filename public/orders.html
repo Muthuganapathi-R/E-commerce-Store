@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Orders &mdash; shopify</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-row">
+    <a href="/index.html" class="brand"><span>shopify</span></a>
+    <nav class="main-nav">
+      <a href="/index.html">Shop</a>
+      <a href="/cart.html">Cart<span class="cart-badge" id="cart-count">0</span></a>
+      <span id="auth-nav-slot"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="container" style="min-height:50vh;">
+  <h1 class="page-title">Your orders</h1>
+  <div id="placed-banner"></div>
+  <div id="orders-list">
+    <p style="color:var(--muted);font-family:'Helvetica Neue',Arial,sans-serif;">Loading&hellip;</p>
+  </div>
+</main>
+
+<footer>
+  <div class="container">shopify &mdash; a demo store.</div>
+</footer>
+
+<script src="/js/common.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const placedId = params.get('placed');
+
+if (placedId) {
+  document.getElementById('placed-banner').innerHTML =
+    `<div class="alert success">Order #${escapeHtml(placedId)} placed successfully. Thank you!</div>`;
+}
+
+async function loadOrders() {
+  const list = document.getElementById('orders-list');
+  try {
+    await api.get('/auth/me');
+  } catch {
+    window.location.href = '/login.html?next=/orders.html';
+    return;
+  }
+
+  try {
+    const { orders } = await api.get('/orders');
+    if (orders.length === 0) {
+      list.innerHTML = `<div class="empty-state">You haven't placed any orders yet. <a href="/index.html" style="color:var(--moss-dark);text-decoration:underline;">Start shopping &rarr;</a></div>`;
+      return;
+    }
+    list.innerHTML = orders.map(orderCard).join('');
+  } catch (err) {
+    list.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function orderCard(o) {
+  const date = new Date(o.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const itemLines = o.items.map((it) => `
+    <div class="order-item-line"><span>${escapeHtml(it.product_name)} &times; ${it.quantity}</span><span>${formatPrice(it.price * it.quantity)}</span></div>
+  `).join('');
+  return `
+    <div class="order-card">
+      <div class="order-head">
+        <div><span class="id">Order #${o.id}</span> &nbsp;<span style="color:var(--muted);font-size:0.85rem;">${date}</span></div>
+        <span class="status">${escapeHtml(o.status)}</span>
+      </div>
+      ${itemLines}
+      <div class="order-item-line" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700;">
+        <span>Total</span><span>${formatPrice(o.total)}</span>
+      </div>
+    </div>
+  `;
+}
+
+loadOrders();
+</script>
+</body>
+</html>

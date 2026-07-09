@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Cart &mdash; shopify</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-row">
+    <a href="/index.html" class="brand"><span>shopify</span></a>
+    <nav class="main-nav">
+      <a href="/index.html">Shop</a>
+      <a href="/cart.html">Cart<span class="cart-badge" id="cart-count">0</span></a>
+      <span id="auth-nav-slot"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <h1 class="page-title">Your cart</h1>
+  <div class="cart-layout">
+    <div id="cart-items"></div>
+    <div class="summary-card">
+      <div class="summary-row"><span>Subtotal</span><span id="sum-subtotal">$0.00</span></div>
+      <div class="summary-row"><span>Shipping</span><span>Free</span></div>
+      <div class="summary-row total"><span>Total</span><span id="sum-total">$0.00</span></div>
+      <button class="btn full" id="checkout-btn" style="margin-top:16px;">Checkout</button>
+      <p class="form-note" id="checkout-note"></p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="container">Fieldstone &mdash; a demo store.</div>
+</footer>
+
+<script src="/js/common.js"></script>
+<script>
+function renderCart() {
+  const items = cart.getItems();
+  const wrap = document.getElementById('cart-items');
+
+  if (items.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">Your cart is empty. <a href="/index.html" style="color:var(--moss-dark);text-decoration:underline;">Continue shopping &rarr;</a></div>`;
+  } else {
+    wrap.innerHTML = items.map(rowHtml).join('');
+    wrap.querySelectorAll('[data-qty-input]').forEach((el) => {
+      el.addEventListener('change', (e) => {
+        const id = parseInt(e.target.dataset.qtyInput, 10);
+        const val = Math.max(1, parseInt(e.target.value, 10) || 1);
+        cart.updateQuantity(id, val);
+        renderCart();
+      });
+    });
+    wrap.querySelectorAll('[data-remove]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        cart.remove(parseInt(e.target.dataset.remove, 10));
+        renderCart();
+      });
+    });
+  }
+
+  const subtotal = cart.subtotal();
+  document.getElementById('sum-subtotal').textContent = formatPrice(subtotal);
+  document.getElementById('sum-total').textContent = formatPrice(subtotal);
+  document.getElementById('checkout-btn').disabled = items.length === 0;
+}
+
+function rowHtml(item) {
+  return `
+    <div class="cart-row">
+      <img src="${item.image_url}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src=IMAGE_FALLBACK;">
+      <div>
+        <div class="name">${escapeHtml(item.name)}</div>
+        <div class="unit-price">${formatPrice(item.price)} each</div>
+        <button class="remove" data-remove="${item.productId}">Remove</button>
+      </div>
+      <input type="number" min="1" value="${item.quantity}" data-qty-input="${item.productId}" style="width:56px;border:1px solid var(--line);border-radius:6px;padding:6px;text-align:center;">
+      <div style="font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700;">${formatPrice(item.price * item.quantity)}</div>
+    </div>
+  `;
+}
+
+document.getElementById('checkout-btn').addEventListener('click', async () => {
+  const note = document.getElementById('checkout-note');
+  try {
+    await api.get('/auth/me');
+    window.location.href = '/checkout.html';
+  } catch {
+    note.textContent = 'Please log in to check out.';
+    setTimeout(() => { window.location.href = '/login.html?next=/checkout.html'; }, 900);
+  }
+});
+
+renderCart();
+
+window.addEventListener('store:product-updated', (e) => {
+  if (cart.applyProductUpdate(e.detail)) renderCart();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "simple-ecommerce-store",
+  "version": "1.0.0",
+  "description": "Real-time e-commerce store with product listings, cart, orders, auth, and admin dashboard.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node db/init.js",
+    "db:reset": "node db/reset.js",
+    "db:update-images": "node db/update_images.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.11.5",
+    "ws": "^8.21.0"
+  }
+}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product &mdash; shopify</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-row">
+    <a href="/index.html" class="brand">Field<span>stone</span></a>
+    <nav class="main-nav">
+      <a href="/index.html">Shop</a>
+      <a href="/cart.html">Cart<span class="cart-badge" id="cart-count">0</span></a>
+      <span id="auth-nav-slot"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="container" id="pd-container">
+  <p style="margin-top:40px;color:var(--muted);font-family:'Helvetica Neue',Arial,sans-serif;">Loading&hellip;</p>
+</main>
+
+<footer>
+  <div class="container">shopify &mdash; a demo store</div>
+</footer>
+
+<script src="/js/common.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const productId = params.get('id');
+let currentProduct = null;
+
+async function loadProduct() {
+  const container = document.getElementById('pd-container');
+  if (!productId) {
+    container.innerHTML = `<div class="empty-state">No product specified.</div>`;
+    return;
+  }
+  try {
+    const { product } = await api.get(`/products/${productId}`);
+    currentProduct = product;
+    render(product);
+  } catch (err) {
+    container.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function render(p) {
+  const outOfStock = p.stock <= 0;
+  document.title = `${p.name} — Fieldstone`;
+  document.getElementById('pd-container').innerHTML = `
+    <div class="breadcrumb"><a href="/index.html">Shop</a> / ${escapeHtml(p.category || '')}</div>
+    <div class="pd-wrap">
+      <img src="${p.image_url}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src=IMAGE_FALLBACK;">
+      <div class="pd-info">
+        <div class="cat">${escapeHtml(p.category || '')}</div>
+        <h1>${escapeHtml(p.name)}</h1>
+        <div class="price">${formatPrice(p.price)}</div>
+        <p class="desc">${escapeHtml(p.description || '')}</p>
+        <div class="qty-row">
+          <div class="stepper">
+            <button type="button" id="qty-minus">&minus;</button>
+            <input type="number" id="qty-input" value="1" min="1" max="${p.stock}">
+            <button type="button" id="qty-plus">+</button>
+          </div>
+          <span class="stock-note">${outOfStock ? 'Out of stock' : `${p.stock} available`}</span>
+        </div>
+        <button class="btn" id="add-to-cart-btn" ${outOfStock ? 'disabled' : ''}>
+          ${outOfStock ? 'Out of stock' : 'Add to cart'}
+        </button>
+        <p id="add-confirm" class="alert success" style="display:none;margin-top:16px;">Added to your cart.</p>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('qty-minus').addEventListener('click', () => stepQty(-1));
+  document.getElementById('qty-plus').addEventListener('click', () => stepQty(1));
+  if (!outOfStock) {
+    document.getElementById('add-to-cart-btn').addEventListener('click', addToCart);
+  }
+}
+
+function stepQty(delta) {
+  const input = document.getElementById('qty-input');
+  let val = parseInt(input.value, 10) || 1;
+  val = Math.min(currentProduct.stock, Math.max(1, val + delta));
+  input.value = val;
+}
+
+function addToCart() {
+  const qty = Math.min(currentProduct.stock, Math.max(1, parseInt(document.getElementById('qty-input').value, 10) || 1));
+  cart.add(currentProduct, qty);
+  const confirm = document.getElementById('add-confirm');
+  confirm.style.display = 'block';
+  setTimeout(() => (confirm.style.display = 'none'), 2000);
+}
+
+loadProduct();
+
+window.addEventListener('store:product-updated', (e) => {
+  const p = e.detail;
+  if (!currentProduct || String(currentProduct.id) !== String(p.id)) return;
+  currentProduct = { ...currentProduct, ...p };
+  const stockNote = document.querySelector('.pd-info .stock-note');
+  const priceEl = document.querySelector('.pd-info .price');
+  const qtyInput = document.getElementById('qty-input');
+  const addBtn = document.getElementById('add-to-cart-btn');
+  if (p.stock != null) {
+    const out = p.stock <= 0;
+    if (stockNote) stockNote.textContent = out ? 'Out of stock' : `${p.stock} available`;
+    if (qtyInput) {
+      qtyInput.max = p.stock;
+      if (parseInt(qtyInput.value, 10) > p.stock) qtyInput.value = Math.max(1, p.stock);
+    }
+    if (addBtn) {
+      addBtn.disabled = out;
+      addBtn.textContent = out ? 'Out of stock' : 'Add to cart';
+    }
+  }
+  if (p.price != null && priceEl) priceEl.textContent = formatPrice(p.price);
+  if (p.image_url && document.querySelector('.pd-wrap img')) {
+    document.querySelector('.pd-wrap img').src = p.image_url;
+  }
+});
+</script>
+</body>
+</html>

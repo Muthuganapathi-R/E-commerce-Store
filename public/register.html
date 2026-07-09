@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create account &mdash; shopify</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-row">
+    <a href="/index.html" class="brand">Field<span>stone</span></a>
+    <nav class="main-nav">
+      <a href="/index.html">Shop</a>
+      <a href="/cart.html">Cart<span class="cart-badge" id="cart-count">0</span></a>
+      <span id="auth-nav-slot"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div class="form-card">
+    <h1>Create your account</h1>
+    <div id="form-alert"></div>
+    <form id="register-form">
+      <div class="form-field">
+        <label for="name">Full name</label>
+        <input type="text" id="name" required autocomplete="name">
+      </div>
+      <div class="form-field">
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="email">
+      </div>
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input type="password" id="password" required minlength="6" autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn full">Create account</button>
+    </form>
+    <p class="form-note">Already have an account? <a href="/login.html" style="color:var(--moss-dark);text-decoration:underline;">Log in</a></p>
+  </div>
+</main>
+
+<script src="/js/common.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const next = params.get('next') || '/index.html';
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const alertBox = document.getElementById('form-alert');
+  alertBox.innerHTML = '';
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  try {
+    await api.post('/auth/register', { name, email, password });
+    window.location.href = next;
+  } catch (err) {
+    alertBox.innerHTML = `<div class="alert error">${escapeHtml(err.message)}</div>`;
+  }
+});
+</script>
+</body>
+</html>

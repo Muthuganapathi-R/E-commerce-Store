@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in &mdash; shopify</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-row">
+    <a href="/index.html" class="brand">Field<span>stone</span></a>
+    <nav class="main-nav">
+      <a href="/index.html">Shop</a>
+      <a href="/cart.html">Cart<span class="cart-badge" id="cart-count">0</span></a>
+      <span id="auth-nav-slot"></span>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div class="form-card">
+    <h1>Welcome back</h1>
+    <div id="form-alert"></div>
+    <form id="login-form">
+      <div class="form-field">
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="email">
+      </div>
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn full">Login</button>
+    </form>
+    <p class="form-note">New here? <a href="/register.html" style="color:var(--moss-dark);text-decoration:underline;">Create an account</a></p>
+  </div>
+</main>
+
+<script src="/js/common.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const next = params.get('next') || '/index.html';
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const alertBox = document.getElementById('form-alert');
+  alertBox.innerHTML = '';
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  try {
+    await api.post('/auth/login', { email, password });
+    window.location.href = next;
+  } catch (err) {
+    alertBox.innerHTML = `<div class="alert error">${escapeHtml(err.message)}</div>`;
+  }
+});
+</script>
+</body>
+</html>

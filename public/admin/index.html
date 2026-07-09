@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Fieldstone</title>
+<link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body>
+
+<div id="admin-gate" class="admin-gate">
+  <h1>Fieldstone Admin</h1>
+  <p id="gate-message">Checking access…</p>
+  <a class="btn" href="/login.html?next=/admin/">Log in</a>
+  <a class="btn secondary" href="/index.html">Back to store</a>
+  <p style="margin-top:24px;font-size:0.82rem;color:var(--muted);">
+    Set <code>ADMIN_EMAILS</code> in your server <code>.env</code> to the email you register with.
+  </p>
+</div>
+
+<div id="admin-app" class="hidden">
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">Field<span>stone</span> Admin</div>
+      <button class="admin-nav-btn active" data-nav="overview">Overview</button>
+      <button class="admin-nav-btn" data-nav="products">Products</button>
+      <button class="admin-nav-btn" data-nav="orders">Orders</button>
+      <div class="admin-sidebar-footer">
+        <a href="/index.html">&larr; View storefront</a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div id="admin-toast" class="alert success hidden"></div>
+
+      <div data-panel="overview">
+        <header class="admin-header">
+          <div>
+            <h1>Overview</h1>
+            <p>Store performance at a glance</p>
+          </div>
+          <div class="admin-user">
+            <div id="admin-user-email"></div>
+            <button class="btn sm secondary" id="logout-btn" style="margin-top:8px;">Log out</button>
+          </div>
+        </header>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">Products</div>
+            <div class="value" id="stat-products">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Orders</div>
+            <div class="value" id="stat-orders">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Revenue</div>
+            <div class="value" id="stat-revenue">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Low stock (&le;5)</div>
+            <div class="value" id="stat-lowstock">—</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <p style="margin:0;color:var(--muted);font-size:0.9rem;">
+            Use the sidebar to manage products and update order statuses. Changes appear on the storefront immediately.
+          </p>
+        </div>
+      </div>
+
+      <div data-panel="products" class="hidden">
+        <header class="admin-header">
+          <div>
+            <h1>Products</h1>
+            <p>Add, edit, or remove catalog items</p>
+          </div>
+          <button class="btn" id="add-product-btn">+ Add product</button>
+        </header>
+
+        <div class="panel" style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Description</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody">
+              <tr><td colspan="7" style="color:var(--muted);">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div data-panel="orders" class="hidden">
+        <header class="admin-header">
+          <div>
+            <h1>Orders</h1>
+            <p>View all customer orders and update fulfillment status</p>
+          </div>
+        </header>
+
+        <div id="orders-list">
+          <p style="color:var(--muted);">Loading…</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="product-modal-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-labelledby="product-modal-title">
+    <h2 id="product-modal-title">Add product</h2>
+    <form id="product-form">
+      <div class="form-field">
+        <label for="pf-name">Name</label>
+        <input type="text" id="pf-name" name="name" required maxlength="200">
+      </div>
+      <div class="form-field">
+        <label for="pf-description">Description</label>
+        <textarea id="pf-description" name="description"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="pf-price">Price ($)</label>
+          <input type="number" id="pf-price" name="price" required min="0" step="0.01">
+        </div>
+        <div class="form-field">
+          <label for="pf-stock">Stock</label>
+          <input type="number" id="pf-stock" name="stock" required min="0" step="1">
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="pf-category">Category</label>
+        <input type="text" id="pf-category" name="category" maxlength="100" placeholder="e.g. Home, Apparel">
+      </div>
+      <div class="form-field">
+        <label for="pf-image">Image URL</label>
+        <input type="url" id="pf-image" name="image_url" placeholder="https://…">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="product-modal-cancel">Cancel</button>
+        <button type="submit" class="btn">Save product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/realtime.js"></script>
+<script src="/admin/js/admin.js"></script>
+</body>
+</html>

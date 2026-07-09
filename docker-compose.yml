@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecommerce"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ecommerce
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      JWT_SECRET: ${JWT_SECRET:-change_this_to_a_long_random_string}
+      JWT_EXPIRES_IN: 7d
+      # Running over plain http://localhost here, so keep this false.
+      # Set to true once you put this behind HTTPS (see README > Deployment).
+      COOKIE_SECURE: "false"
+    ports:
+      - "3000:3000"
+    # Ensures tables exist (and sample products are seeded on first run)
+    # before the server starts. Safe to run on every restart — db/init.js
+    # only creates what's missing and never touches existing data.
+    command: sh -c "node db/init.js && node server.js"
+
+volumes:
+  pgdata:
